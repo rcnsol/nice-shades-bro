@@ -11,25 +11,29 @@
         "required": true,
         "default": "NiceShadesBro"
       },
+      "covers": {
+        "title": "Blinds / Covers",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "title": "Name", "type": "string", "required": true, "default": "Blind 1" },
+            "channel": { "title": "Channel (1-7)", "type": "integer", "required": true, "default": 1, "minimum": 1, "maximum": 7 },
+            "unitCode": { "title": "Emulated unit code (optional)", "type": "string", "required": false, "default": "", "description": "Stick-emulated sender unit 1737B-1737F; auto-assigned when empty" },
+            "remoteId": { "title": "Physical remote (optional)", "type": "string", "required": false, "default": "", "description": "Unit code of the hand remote for this blind, e.g. 26F3C (from the plugin log). HomeKit then follows fob-driven movement." },
+            "travelTime": { "title": "Travel time in seconds (optional)", "type": "integer", "required": false, "default": 30, "description": "Full open->close travel time, used to estimate the position slider" }
+          }
+        }
+      },
       "options": {
         "title": "Advanced Settings",
         "expandable": true,
         "type": "object",
         "properties": {
-          "devicesPerChannel": {
-            "title": "Number devices/channel",
-            "type": "integer",
-            "default": 1,
-            "minimum": 1,
-            "maximum": 4,
-            "description": "Number of devices (receivers) per channel (presumed one controller per channel)"
-          },
-          "cfgprop1": {
-            "title": "TestProp",
-            "type": "string",
-            "required": false,
-            "default": "yeah"
-          }
+          "device": { "title": "Serial device", "type": "string", "required": false, "default": "/dev/serial/by-id/usb-BECKER-ANTRIEBE_GmbH_CDC_RS232_v125_Centronic-if00" },
+          "rollingCodeMode": { "title": "Rolling-code handling", "type": "string", "enum": ["hybrid", "jump", "resync", "off"], "default": "hybrid", "description": "hybrid = adopt counters from heard remotes + 3x burst on quick repeats; jump = silent counter adoption only; resync = 3x bursts only; off = plain centronic-stick behavior" },
+          "alwaysRepeat": { "title": "Repeat every command N times", "type": "integer", "required": false, "default": 1, "minimum": 1, "maximum": 3, "description": "Send every frame N times (3 makes stubborn receivers adopt the counter; costs RF time)" },
+          "storageFile": { "title": "State file (optional)", "type": "string", "required": false, "default": "", "description": "Absolute path for the counter/remote state file; default is nice-shades-bro.state.json in the Homebridge cwd" }
         }
       }
     }
