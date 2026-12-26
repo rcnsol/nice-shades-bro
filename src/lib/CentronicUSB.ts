@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events';
+import * as fs from 'fs';
 import { SerialPort } from 'serialport';
 
 import { DEFAULT_DEVICE_NAME, STX } from './constants';
@@ -41,9 +42,21 @@ export interface CentronicOptions {
    * so 3 makes commands land even after counter desync.
    */
   alwaysRepeat?: number;
+  /**
+   * centronic-stick.db paths to import trained unit counters from (only used
+   * when the plugin's own state file does not exist yet).
+   */
+  importDbPaths?: string[];
   /** Port factory for tests (defaults to real SerialPort). */
   portFactory?: (path: string) => SerialPortLike;
 }
+
+/** Default locations of a legacy centronic-stick.db next to the plugin. */
+const DEFAULT_IMPORT_DB_PATHS = [
+  'centronic-stick.db',
+  '/homebridge/centronic-stick.db',
+  '/opt/homebridge/centronic-stick.db',
+];
 
 /** Minimal shape of SerialPort used by CentronicUSB. */
 export interface SerialPortLike {
@@ -109,6 +122,28 @@ export class CentronicUSB extends EventEmitter {
     this.rollMode = options.rollMode || 'hybrid';
     this.alwaysRepeat = Math.max(1, options.alwaysRepeat || 1);
     this.store = new UnitStore(options.storageFile);
+    // An existing centronic-stick.db from centronic-stick.py (or the older
+    // pybecker-based setups) carries the already-trained counters. Import it
+    // unless a state file for this plugin already exists, so previously
+    // paired blinds keep working without re-pairing.
+    this.log = log || {
+      info: (m) => // eslint-disable-next-line no-console
+        console.log(m),
+      warn: (m) => // eslint-disable-next-line no-console
+        console.error(m),
+      debug: () => undefined,
+    };
+    if (!fs.existsSync(this.store.stateFile())) {
+      for (const candidate of options.importDbPaths || DEFAULT_IMPORT_DB_PATHS) {
+        try {
+          if (this.store.importSqlite(candidate)) {
+            this.log.info(`Imported unit increments from ${candidate}`);
+          }
+        } catch (e) {
+          this.log.warn(`Import from ${candidate} failed: ${(e as Error).message}`);
+        }
+      }
+    }
     this.makePort = options.portFactory || ((p) => new SerialPort({
       path: p,
       baudRate: 115200,
@@ -117,13 +152,6 @@ export class CentronicUSB extends EventEmitter {
       stopBits: 1,
       autoOpen: false,
     }));
-    this.log = log || {
-      info: (m) => // eslint-disable-next-line no-console
-        console.log(m),
-      warn: (m) => // eslint-disable-next-line no-console
-        console.error(m),
-      debug: () => undefined,
-    };
     setProtocolWarn((m) => this.log.warn(m));
   }
 

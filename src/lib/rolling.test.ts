@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 import { CentronicUSB, RollMode, SerialPortLike } from './CentronicUSB';
+import { UnitStore } from './units';
 import {
   COMMAND_DOWN,
   COMMAND_STOP,
@@ -156,6 +157,28 @@ describe('rolling code adoption', () => {
     rx.onData(fobFrame(700, 3, COMMAND_UP));
     expect(stick.store.currentIncrement('1737D')).toBe(701);
     expect(stick.store.currentIncrement(STICK_UNIT)).toBe(0);
+  });
+
+  test('legacy centronic-stick.db import carries trained counters', () => {
+    // build a legacy DB like centronic-stick.py creates
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const Database = require('better-sqlite3');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-'));
+    const dbPath = path.join(dir, 'centronic-stick.db');
+    const db = new Database(dbPath);
+    db.exec('CREATE TABLE unit (code NVARCHAR(5), increment INTEGER(4), configured BIT, executed INTEGER)');
+    db.prepare('INSERT INTO unit VALUES (?, ?, ?, ?)').run('1737b', 825, 1, 0);
+    db.prepare('INSERT INTO unit VALUES (?, ?, ?, ?)').run('1737c', 99, 1, 0);
+    db.close();
+
+    const store = new UnitStore(tmpFile());
+    expect(store.currentIncrement(STICK_UNIT)).toBe(0);
+    expect(store.importSqlite(dbPath)).toBe(true);
+    expect(store.currentIncrement(STICK_UNIT)).toBe(825);
+    expect(store.currentIncrement('1737C')).toBe(99);
+    // persisted so the next start does not re-import over fresh counters
+    const reloaded = new UnitStore(store.stateFile());
+    expect(reloaded.currentIncrement(STICK_UNIT)).toBe(825);
   });
 
   test('state store persists increments across reload', () => {

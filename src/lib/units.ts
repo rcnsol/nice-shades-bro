@@ -3,6 +3,17 @@ import * as path from 'path';
 
 import { INCREMENT_MAX, OWN_UNIT_CODES, hex4 } from './protocol';
 
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const betterSqlite3: (new (p: string, o: { readonly: boolean }) => SqliteDb) | undefined = (() => {
+  try {
+    // Lazy require: better-sqlite3 is only needed when importing a legacy DB
+    // eslint-disable-next-line global-require
+    return require('better-sqlite3');
+  } catch (e) {
+    return undefined;
+  }
+})();
+
 export interface RemoteEntry {
   /** 5-char uppercase unit code of the physical remote. */
   unitId: string;
@@ -27,6 +38,12 @@ export interface StoreData {
 }
 
 const DEFAULT_UNIT_CODE = OWN_UNIT_CODES[0];
+
+/** Minimal typing of the better-sqlite3 API surface used by the importer. */
+interface SqliteDb {
+  prepare(sql: string): { all(...params: unknown[]): unknown[] };
+  close(): void;
+}
 
 function defaultData(): StoreData {
   const units: Record<string, UnitState> = {};
@@ -121,6 +138,50 @@ export class UnitStore {
       this.data.units[code] = { increment: 0, configured: false };
     }
     return this.data.units[code];
+  }
+
+  /** Absolute path of the plugin's own state file. */
+  stateFile(): string {
+    return this.file;
+  }
+
+  /**
+   * Import unit counters from a legacy centronic-stick.db (SQLite, as written
+   * by centronic-stick.py / pybecker). Returns true when rows were imported.
+   * Overwrites the counter of every emulated unit found in the DB.
+   */
+  importSqlite(dbPath: string): boolean {
+    if (!betterSqlite3) {
+      return false;
+    }
+    let db: SqliteDb | undefined;
+    try {
+      db = new betterSqlite3(dbPath, { readonly: true });
+      const rows = db.prepare('SELECT code, increment, configured FROM unit ORDER BY rowid ASC').all() as Array<{
+        code: string; increment: number; configured: number;
+      }>;
+      let imported = false;
+      for (const row of rows) {
+        const code = String(row.code).toUpperCase();
+        if (!OWN_UNIT_CODES.includes(code)) {
+          continue;
+        }
+        this.data.units[code] = {
+          increment: Number(row.increment) & INCREMENT_MAX,
+          configured: !!row.configured,
+        };
+        imported = true;
+      }
+      if (imported) {
+        this.persist();
+        this.flushNow();
+      }
+      return imported;
+    } finally {
+      if (db) {
+        db.close();
+      }
+    }
   }
 
   /** Current increment without consuming it. */
