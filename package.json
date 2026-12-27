@@ -3,7 +3,7 @@
   "displayName": "Nice shades, bro!",
   "name": "nice-shades-bro",
   "version": "0.0.1",
-  "description": "Homebridge plugin for controlling becker/centronic RF devices.",
+  "description": "Homebridge plugin for controlling becker/centronic RF devices through a becker-api HTTP service.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -32,11 +32,7 @@
     "shutter",
     "smarthome"
   ],
-  "dependencies": {
-    "better-sqlite3": "^11.10.0",
-    "@serialport/parser-readline": "^12.0.0",
-    "serialport": "^12.0.0"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@types/jest": "^29.5.14",
     "@types/node": "^22.10.0",
