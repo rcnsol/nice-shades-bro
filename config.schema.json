@@ -11,25 +11,25 @@
         "required": true,
         "default": "NiceShadesBro"
       },
+      "covers": {
+        "title": "Blinds / Covers",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "title": "Name", "type": "string", "required": true, "default": "Blind 1" },
+            "channel": { "title": "Channel (1-7)", "type": "integer", "required": true, "default": 1, "minimum": 1, "maximum": 7 },
+            "travelTime": { "title": "Travel time in seconds (optional)", "type": "integer", "required": false, "default": 30, "description": "Full open->close travel time, used to estimate the position slider" }
+          }
+        }
+      },
       "options": {
         "title": "Advanced Settings",
         "expandable": true,
         "type": "object",
         "properties": {
-          "devicesPerChannel": {
-            "title": "Number devices/channel",
-            "type": "integer",
-            "default": 1,
-            "minimum": 1,
-            "maximum": 4,
-            "description": "Number of devices (receivers) per channel (presumed one controller per channel)"
-          },
-          "cfgprop1": {
-            "title": "TestProp",
-            "type": "string",
-            "required": false,
-            "default": "yeah"
-          }
+          "url": { "title": "Pi API URL", "type": "string", "required": false, "default": "http://becker-api.local:8000", "description": "Base URL of the becker-api service on the Raspberry Pi that owns the Centronic USB stick" },
+          "timeoutMs": { "title": "Command timeout (ms)", "type": "integer", "required": false, "default": 4000, "minimum": 500, "maximum": 30000, "description": "How long to wait for the Pi to confirm a command before HomeKit reports an error" }
         }
       }
     }
