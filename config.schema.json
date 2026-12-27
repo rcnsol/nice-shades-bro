@@ -28,7 +28,7 @@
         "expandable": true,
         "type": "object",
         "properties": {
-          "url": { "title": "Pi API URL", "type": "string", "required": false, "default": "http://rotodach.local:8000", "description": "Base URL of the becker-api service on the Raspberry Pi that owns the Centronic USB stick" },
+          "url": { "title": "Pi API URL", "type": "string", "required": false, "default": "http://becker-api.local:8000", "description": "Base URL of the becker-api service on the Raspberry Pi that owns the Centronic USB stick" },
           "timeoutMs": { "title": "Command timeout (ms)", "type": "integer", "required": false, "default": 4000, "minimum": 500, "maximum": 30000, "description": "How long to wait for the Pi to confirm a command before HomeKit reports an error" }
         }
       }

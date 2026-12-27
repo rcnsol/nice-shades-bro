@@ -11,7 +11,7 @@ export const REQUEST_TIMEOUT_MS = 4000;
 export const COMMAND_GAP_MS = 300;
 
 export interface PiApiOptions {
-  /** Base URL of the becker-api on the Pi, e.g. http://rotodach.local:8000. */
+  /** Base URL of the becker-api on the Pi, e.g. http://becker-api.local:8000. */
   url?: string;
   /** Per-request timeout in milliseconds. */
   timeoutMs?: number;

@@ -31,7 +31,7 @@ silently pretending the blind moved.
    Homebridge host (default port 8000). A quick check from the Homebridge host:
 
    ```sh
-   curl http://rotodach.local:8000/api/control/
+   curl http://becker-api.local:8000/api/control/
    ```
 
 2. Put this branch on the Homebridge host (e.g. `/opt/nice-shades-bro`).
@@ -69,7 +69,7 @@ silently pretending the blind moved.
         { "name": "Roof window right", "channel": 3, "travelTime": 25 }
       ],
       "options": {
-        "url": "http://rotodach.local:8000"
+        "url": "http://becker-api.local:8000"
       }
     }
   ]
@@ -80,7 +80,7 @@ silently pretending the blind moved.
 |---|---|
 | `covers[].channel` | Centronic channel the receiver listens on (1-7); sent to the Pi API as `/api/control/{channel}/{up,down,stop}` |
 | `covers[].travelTime` | Seconds for full travel; drives position estimation |
-| `options.url` | Base URL of the becker-api service (default `http://rotodach.local:8000`) |
+| `options.url` | Base URL of the becker-api service (default `http://becker-api.local:8000`) |
 | `options.timeoutMs` | How long to wait for the Pi to confirm a command (default 4000 ms) |
 
 ### Pairing a blind with the stick
@@ -89,7 +89,7 @@ The plugin does **not** offer a pairing control. To pair a blind, put it in
 **pairing mode** and call the Pi API's pair endpoint once:
 
 ```sh
-curl -X POST http://rotodach.local:8000/api/control/1/pair
+curl -X POST http://becker-api.local:8000/api/control/1/pair
 ```
 
 (on Roto receivers: press and hold the programming/reset button until the
@@ -113,14 +113,15 @@ the basis for the Pi-side handling:
 
 - Every Centronic frame carries a **16-bit increment counter**; a receiver only
   accepts a frame whose increment is within **+1..+49** of the last value it saw
-  from that sender. The USB stick emulates five senders (`1737B`..`1737F`), each
-  with its own counter.
+  from that sender. The USB stick emulates five senders in one block
+  (`1737B`..`1737F`), each with its own counter.
 - On a repeated command the plugin's serial mode sent a **3x burst** of the
   same command - the protocol's documented "receiver re-adopts the sender's
   counter after 3 identical commands" recovery.
-- The Roto fobs `26F3C`, `28B68` and `28651` send *fixed* frames (increment field
-  `0000` on every press); their commands decode as UP=`0x20`, STOP=`0x10`,
-  DOWN=`0x40`, release=`0x00`, and all frames match
+- The Roto hand fobs send *fixed* frames (increment field `0000` on every
+  press, no rolling code) and transmit on both press and release; their
+  commands decode as UP=`0x20`, STOP=`0x10`, DOWN=`0x40`, release=`0x00`,
+  and all frames match
   `chk = 0x03 - sum(body40) mod 256` inside `STX + 42 chars + ETX`.
 
 ## Credits
